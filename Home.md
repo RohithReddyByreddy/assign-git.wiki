@@ -425,8 +425,9 @@ Memory mapping is a method that enables the contents of a file to be accessed in
     }
 
 ### Time Performance of addition operation using file memory mapping technique
-
+![](https://raw.githubusercontent.com/RohithReddyByreddy/assign-git/main/Screenshot%202023-06-16%20140251.png)
 ### Time Performance of addition operation for regular file read- write
-
+![](https://raw.githubusercontent.com/RohithReddyByreddy/assign-git/main/Screenshot%202023-06-16%20140314.png)
+![](https://raw.githubusercontent.com/RohithReddyByreddy/assign-git/main/Picture1.png)
 From the above graph, it is evident that arrays with fewer dimensions require less time to process, while arrays with higher dimensions consume significantly more time. Incorporating parallel processing techniques such as TBB can greatly enhance computation performance. Additionally, utilizing memory mapping techniques proves advantageous in terms of faster file reading and writing operations, significantly reducing processing time.
 
