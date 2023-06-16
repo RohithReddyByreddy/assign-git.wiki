@@ -31,31 +31,31 @@ SWIG uses an interface file with a .i extension, which serves as an extension of
 * When executed above command generates two files with extension .cxx and .py which are used for building python extension.
 * One approach to building extension module for python is to compile with Distutills. Distutils takes care of making sure that your extension is built with all the correct flags, headers, etc. for the version of Python it is run with. In addition, distutils can handle installing your package into site-packages. A configuration file setup.py describes the extension.
 
-`"""`
-`setup.py file for SWIG example`
-`"""`
+        """
+        setup.py file for SWIG example
+        """
 
-`from distutils.core import setup, Extension`
-`from distutils import sysconfig`
-`import numpy`
+        from distutils.core import setup, Extension
+        from distutils import sysconfig
+        import numpy
 
-`# Obtain the numpy include directory.  This logic works across numpy versions.`
-`try:`
-    `numpy_include = numpy.get_include()`
-`except AttributeError:`
-    `numpy_include = numpy.get_numpy_include()`
+        # Obtain the numpy include directory.  This logic works across numpy versions.
+        try:
+           numpy_include = numpy.get_include()
+        except AttributeError:
+           numpy_include = numpy.get_numpy_include()
 
-`example_module = Extension('_arrayops',`
-   `sources=['arrayops_wrap.cxx', 'arrayops.cpp'],`
-   `include_dirs = [numpy_include],`
-`)`
-`setup (name = 'arrayops',`
-   `version = '0.1',`
-   `author = "SWIG Docs",`
-   `description = """Simple swig example from docs""",`
-   `ext_modules = [example_module],`
-   `py_modules = ["arrayops"],`
-`)`
+         example_module = Extension('_arrayops',
+            sources=['arrayops_wrap.cxx', 'arrayops.cpp'],
+            include_dirs = [numpy_include],
+         )
+         setup (name = 'arrayops',
+            version = '0.1',
+            author = "SWIG Docs",
+            description = """Simple swig example from docs""",
+            ext_modules = [example_module],
+            py_modules = ["arrayops"],
+         ) 
 
 * Once you have created the setup.py file, you need to execute the command python setup.py build_ext --inplace to build the extension module
 * Now we can import swig python module in any python file and execute the functions.
@@ -64,365 +64,365 @@ SWIG uses an interface file with a .i extension, which serves as an extension of
 ## Different operations used in the the SWIG project:
 I have implemented code to perform basic operations on Numpy arrays using different techniques. When passing a Numpy array from Python to C++, the array format is not recognized in C++. To address this, in the C++ interface, we need to create Numpy arrays using the numpy.i module. This module allows mapping the Numpy array to a *array in C++, which can handle multi-dimensional arrays. The *array can then be utilized to perform various operations. Below, I have listed each technique separately.
 
-``//module import code``
+     //module import code
 
-``%include "numpy.i"``
-``%init %{``
-``import_array();``
-``%}``
+    %include "numpy.i"
+    %init %{
+    import_array();
+    %}
 
-`//code to create a 3D modifiable input array`
-`%apply (double* INPLACE_ARRAY3, int DIM1, int DIM2, int DIM3) {(double *arr1,int x1,int y1,int z1),(double *arr2,int x2,int y2,int z2)};`
+    //code to create a 3D modifiable input array
+    %apply (double* INPLACE_ARRAY3, int DIM1, int DIM2, int DIM3) {(double *arr1,int x1,int y1,int z1),(double *arr2,int x2,int y2,int z2)};
 
-`//code to create a 3d output array`
-`%apply (double** ARGOUTVIEW_ARRAY3, int* DIM1, int* DIM2, int* DIM3) {(double **arr3,int *x3,int *y3,int *z3)};`
+    //code to create a 3d output array
+    %apply (double** ARGOUTVIEW_ARRAY3, int* DIM1, int* DIM2, int* DIM3) {(double **arr3,int *x3,int *y3,int *z3)};
 
 A sample declaration is given to illustrate how to use these arrays as arguments. The function add is defined under the module arrayops, which can be accessed from Python. When calling this function, you provide input as numpy.array3 = arrayops.add(numpy.array1, numpy.array2). Here, numpy.array1 and numpy.array2 are the input arrays, and numpy.array3 is the output array. In the SWIG function arguments, the output array numpy.array3 should be declared accordingly.
 
-`//This is interface function where it calls add_func for addition operations and updates the values in arr3.`
+    //This is interface function where it calls add_func for addition operations and updates the values in arr3.
 
-`%module arrayops`
+    //This is interface function where it calls add_func for addition operations and updates the values in arr3.
 
-`void add(double* arr1, int x1, int y1, int z1, double* arr2, int x2, int y2, int z2,double **arr3,int *x3,int *y3,int *z3)`
-    `{`
-        `if(x1!=x2 || y1!=y2 || z1!=z2)`
-        `{`
-            `PyErr_Format(PyExc_ValueError, "two 3d arrays are not of same size");`
-        `}`
-        `*arr3 = (double*)malloc(x1 * y1 * z1 * sizeof(double));`
-        `*x3 = x1;`
-        `*y3 = y1;`
-        `*z3 = z1;`
-        `add_func(arr1,arr2,*arr3,x1,y1,z1);`
-    `}`
+    %module arrayops
+
+    void add(double* arr1, int x1, int y1, int z1, double* arr2, int x2, int y2, int z2,double **arr3,int *x3,int *y3,int *z3)
+    {
+        if(x1!=x2 || y1!=y2 || z1!=z2)
+        {
+            PyErr_Format(PyExc_ValueError, "two 3d arrays are not of same size");
+        }
+        *arr3 = (double*)malloc(x1 * y1 * z1 * sizeof(double));
+        *x3 = x1;
+        *y3 = y1;
+        *z3 = z1;
+        add_func(arr1,arr2,*arr3,x1,y1,z1);
+    }
 
 ### Addition of 3 or 4 dimensional Numpy arrays:
 The addition operation takes place within a function in a C++ file, which essentially performs regular addition of two multidimensional arrays. The key difference lies in the mapping of the *array to a 3-dimensional Numpy array. I have also implemented code for performing operations on 4-dimensional arrays, utilizing function overloading. This approach allows for flexibility in the function signature, eliminating the need for manual changes. This technique is applied consistently for all other arithmetic operations as well.
 
-`//Here arr1 and arr2 are two numpy arrays and they have dimension (x1,y1,z1) and arr3 is output numpy array.`
+    //Here arr1 and arr2 are two numpy arrays and they have dimension (x1,y1,z1) and arr3 is output numpy array.
 
-`void add_func(double* arr1, double* arr2, double* arr3, int x1, int y1, int z1)`
-`{`
-    `for (int i = 0; i < x1; i++)`
-    `{`
-        `for (int j = 0; j < y1; j++)`
-        `{`
-            `for (int z = 0; z < z1; z++)`
-            `{`
-                `int index = i * y1 * z1 + j * z1 + z;`
-                `arr3[index] = arr1[index] - arr2[index];`
-            `}`
-        `}`
-    `}`
-
-`}`
+    void add_func(double* arr1, double* arr2, double* arr3, int x1, int y1, int z1)
+    {
+    for (int i = 0; i < x1; i++)
+    {
+        for (int j = 0; j < y1; j++)
+        {
+            for (int z = 0; z < z1; z++)
+            {
+                int index = i * y1 * z1 + j * z1 + z;
+                arr3[index] = arr1[index] + arr2[index];
+            }
+        }
+    }
+    }
 
 ### Subtraction of 3 or 4 dimensional Numpy arrays:
 
-`//Here arr1 and arr2 are two numpy arrays and they have dimension (x1,y1,z1) and arr3 is output numpy array.`
+    //Here arr1 and arr2 are two numpy arrays and they have dimension (x1,y1,z1) and arr3 is output numpy array.
 
-`void subtract_func(double* arr1, double* arr2, double* arr3, int x1, int y1, int z1)`
-`{`
-    `for (int i = 0; i < x1; i++)`
-    `{`
-        `for (int j = 0; j < y1; j++)`
-        `{`
-            `for (int z = 0; z < z1; z++)`
-            `{`
-                `int index = i * y1 * z1 + j * z1 + z;`
-                `arr3[index] = arr1[index] - arr2[index];`
-            `}`
-        `}`
-    `}`
+    void subtract_func(double* arr1, double* arr2, double* arr3, int x1, int y1, int z1)
+    {
+    for (int i = 0; i < x1; i++)
+    {
+        for (int j = 0; j < y1; j++)
+        {
+            for (int z = 0; z < z1; z++)
+            {
+                int index = i * y1 * z1 + j * z1 + z;
+                arr3[index] = arr1[index] - arr2[index];
+            }
+        }
+    }
+    }
 
-`}`
 ### Multiplication of 3 or 4 dimensional Numpy arrays:
 
-`//Here arr1 and arr2 are two numpy arrays and they have dimension (x1,y1,z1) and arr3 is output numpy array.`
+    //Here arr1 and arr2 are two numpy arrays and they have dimension (x1,y1,z1) and arr3 is output numpy array.
 
-`void multiply_func(double* arr1, double* arr2, double* arr3, int x1, int y1, int z1)`
-`{`
-    `for (int i = 0; i < x1; i++)`
-    `{`
-        `for (int j = 0; j < y1; j++)`
-        `{`
-            `for (int z = 0; z < z1; z++)`
-            `{`
-                `int index = i * y1 * z1 + j * z1 + z;`
-                `arr3[index] = arr1[index] * arr2[index];`
-            `}`
-        `}`
-    `}`
+    void multiply_func(double* arr1, double* arr2, double* arr3, int x1, int y1, int z1)
+    {
+    for (int i = 0; i < x1; i++)
+    {
+        for (int j = 0; j < y1; j++)
+        {
+            for (int z = 0; z < z1; z++)
+            {
+                int index = i * y1 * z1 + j * z1 + z;
+                arr3[index] = arr1[index] * arr2[index];
+            }
+        }
+    }
+    }
 
-`}`
 ### Division of 3 or 4 dimensional Numpy arrays:
 
-`//Here arr1 and arr2 are two numpy arrays and they have dimension (x1,y1,z1) and arr3 is output numpy array.`
+    //Here arr1 and arr2 are two numpy arrays and they have dimension (x1,y1,z1) and arr3 is output numpy array.
 
-`void divide_func(double* arr1, double* arr2, double* arr3, int x1, int y1, int z1)`
-`{`
-    `for (int i = 0; i < x1; i++)`
-    `{`
-        `for (int j = 0; j < y1; j++)`
-        `{`
-            `for (int z = 0; z < z1; z++)`
-            `{`
-                `int index = i * y1 * z1 + j * z1 + z;`
-                `arr3[index] = arr1[index] / arr2[index];`
-            `}`
-        `}`
-    `}`
-
-`}`
+    void divide_func(double* arr1, double* arr2, double* arr3, int x1, int y1, int z1)
+    {
+    for (int i = 0; i < x1; i++)
+    {
+        for (int j = 0; j < y1; j++)
+        {
+            for (int z = 0; z < z1; z++)
+            {
+                int index = i * y1 * z1 + j * z1 + z;
+                arr3[index] = arr1[index] / arr2[index];
+            }
+        }
+    }
+    }
 
 ### 2D Matrix Multiplication using Boost:
 In this operation we have used Boost library for matrix multiplication, boost library is used for faster multiplications.
-`//Here code is for matrix multiplication of two matrices where dimensions are (x4,y4) and (y4,y5)`
+    //Here code is for matrix multiplication of two matrices where dimensions are (x4,y4) and (y4,y5)
 
-`void matrix_func(double *arr4,double *arr5,double *arr7,int x4,int y4,int y5)`
-`{`
-    `using namespace boost::numeric::ublas;`
-    `matrix<double> m(x4, y4);`
-    `matrix<double> n(y4, y5);`
-    `for (int i = 0; i < x4; ++i)`
-    `{`
-        `for (int j = 0; j < y4; ++j)`
-        `{`
-            `int index = i * y4 + j;`
-            `m(i, j) = arr4[index];`
-        `}`
-    `}`
+    void matrix_func(double *arr4,double *arr5,double *arr7,int x4,int y4,int y5)
+    {
+    using namespace boost::numeric::ublas;
+    matrix<double> m(x4, y4);
+    matrix<double> n(y4, y5);
+    for (int i = 0; i < x4; ++i)
+    {
+        for (int j = 0; j < y4; ++j)
+        {
+            int index = i * y4 + j;
+            m(i, j) = arr4[index];
+        }
+    }
 
-    `for (int i = 0; i < y4; ++i)`
-    `{`
-        `for (int j = 0; j < y5; ++j)`
-        `{`
-            `int index = i * y5 + j;`
-            `n(i, j) = arr5[index];`
-        `}`
-    `}`
+    for (int i = 0; i < y4; ++i)
+    {
+        for (int j = 0; j < y5; ++j)
+        {
+            int index = i * y5 + j;
+            n(i, j) = arr5[index];
+        }
+    }
 
-    `auto mn = block_prod<matrix<double>, 64>(m, n);`
+    auto mn = block_prod<matrix<double>, 64>(m, n);
 
-    `for (int i = 0; i < x4; ++i)`
-    `{`
-        `for (int j = 0; j < y5; ++j)`
-        `{`
-            `int index = i * y5 + j;`
-            `arr7[index]=mn(i,j);`
-        `}`
-    `}`
-`}`
+    for (int i = 0; i < x4; ++i)
+    {
+        for (int j = 0; j < y5; ++j)
+        {
+            int index = i * y5 + j;
+            arr7[index]=mn(i,j);
+        }
+    }
+    }
+
 ### Inverse of a Matrix using Boost:
 For inverse of a matrix there is a technique from boost library which uses LU factorization and back-substitution operations to compute the inverse matrix very rapidly.
-`//In this function arr4 is the 2D numpy array of dimension (x4,y4)`
+    //In this function arr4 is the 2D numpy array of dimension (x4,y4)
 
-`void matrix_inverse_func(double* arr4, double* arr7, int x4, int y4)`
-`{`
-    `using namespace boost::numeric::ublas;`
-    `matrix<double> m(x4, y4);`
-    `matrix<double> n(x4, y4);`
-    `for (int i = 0; i < x4; ++i)`
-    `{`
-        `for (int j = 0; j < y4; ++j)`
-        `{`
-            `int index = i * y4 + j;`
-            `m(i, j) = arr4[index];`
-        `}`
-    `}`
-    `typedef permutation_matrix<std::size_t> pmatrix;`
-    `pmatrix pm(m.size1());`
-    `int res = lu_factorize(m, pm);`
-    `n.assign(identity_matrix<double>(m.size1()));`
-    `lu_substitute(m, pm, n);`
-    `for (int i = 0; i < x4; ++i)`
-    `{`
-        `for (int j = 0; j < y4; ++j)`
-        `{`
-            `int index = i * y4 + j;`
-            `arr7[index]=n(i,j);`
-        `}`
-    `}`
-`}`
+    void matrix_inverse_func(double* arr4, double* arr7, int x4, int y4)
+    {
+    using namespace boost::numeric::ublas;
+    matrix<double> m(x4, y4);
+    matrix<double> n(x4, y4);
+    for (int i = 0; i < x4; ++i)
+    {
+        for (int j = 0; j < y4; ++j)
+        {
+            int index = i * y4 + j;
+            m(i, j) = arr4[index];
+        }
+    }
+    typedef permutation_matrix<std::size_t> pmatrix;
+    pmatrix pm(m.size1());
+    int res = lu_factorize(m, pm);
+    n.assign(identity_matrix<double>(m.size1()));
+    lu_substitute(m, pm, n);
+    for (int i = 0; i < x4; ++i)
+    {
+        for (int j = 0; j < y4; ++j)
+        {
+            int index = i * y4 + j;
+            arr7[index]=n(i,j);
+        }
+    }
+    }
 ### Test Cases using PyTest:
 PyTest is a Python testing framework that facilitates the easy writing and execution of test cases. I have developed several test cases that take various inputs and verify the output from both the SWIG function and the built-in Python function.
-`//sample one test case`
+    //sample one test case
 
-`import pytest`
-`from arrayops import *`
-`import numpy as np`
-`from numpy.linalg import inv`
+    import pytest
+    from arrayops import *
+    import numpy as np
+    from numpy.linalg import inv
 
-
-`def test_array_addition_case1():`
-    `x=np.random.uniform(0, 1000, size=(3000, 2000, 3))`
-    `y=np.random.uniform(0, 1000, size=(3000, 2000, 3))`
-    `z=add(x,y)`
-    `t=np.add(x,y)`
-    `assert np.allclose(z,t)`
+    def test_array_addition_case1():
+        x=np.random.uniform(0, 1000, size=(3000, 2000, 3))
+        y=np.random.uniform(0, 1000, size=(3000, 2000, 3))
+        z=add(x,y)
+        t=np.add(x,y)
+        assert np.allclose(z,t)
 
 This test cases can be executed just by giving command pytest -v in the same same path as the pytest file.
 
 ## Large Dataset Processing:
 The efficiency of  the code can be estimated based on the large dataset performance. So, in order to evaluate the performance I have took large dataset like double array of dimension (3000x3000x3000) of size 200Gb. I have generated the data that too chunk by chunk and stored it in a binary file ,I have created two arrays like this and used it for performing operations.
-`//data generation code`
-`import numpy as np`
+    //data generation code
+    import numpy as np
 
-`chunk_size = 100`
-`array_size = (3000, 3000, 3000)`
+    chunk_size = 100
+    array_size = (3000, 3000, 3000)
 
-`file = open('array1.bin', 'wb')`
+    file = open('array1.bin', 'wb')
 
-`for chunk_start in range(0, array_size[0], chunk_size):`
-    `chunk_end = min(chunk_start + chunk_size, array_size[0])`
-    `chunk_shape = (chunk_end - chunk_start, *array_size[1:])`
-    `chunk_data = np.random.uniform(0,100,chunk_shape)`
-    `print(chunk_start)`
-    `file.write(chunk_data.tobytes())`
-    `del chunk_data`
+    for chunk_start in range(0, array_size[0], chunk_size):
+       chunk_end = min(chunk_start + chunk_size, array_size[0])
+       chunk_shape = (chunk_end - chunk_start, *array_size[1:])
+       chunk_data = np.random.uniform(0,100,chunk_shape)
+       print(chunk_start)
+       file.write(chunk_data.tobytes())
+       del chunk_data
 
-`file.close()`
-`For performing operations too I have used the similar technique like chunk by chunk. But for chunk size I have wrote a code to decide automatically based on the available memory in the system.`
-`//performing operations on large 3D datasets`
+    file.close()
+For performing operations too I have used the similar technique like chunk by chunk. But for chunk size I have wrote a code to decide automatically based on the available memory in the system.
+    //performing operations on large 3D datasets
 
-`//deciding chunk size based on the available memory`
-`int  getChunkSize(int x,int y,int z)`
-`{`
-   `MEMORYSTATUSEX status;`
-   `status.dwLength = sizeof(status);`
-   `GlobalMemoryStatusEx(&status);`
-   `long long memory=status.ullAvailPhys;`
+    //deciding chunk size based on the available memory
+    int  getChunkSize(int x,int y,int z)
+    {
+    MEMORYSTATUSEX status;
+    status.dwLength = sizeof(status);
+    GlobalMemoryStatusEx(&status);
+    long long memory=status.ullAvailPhys;
    
-   `double size1 = (8 * static_cast<long long>(x) * y * z);`
-   `double n = memory / size1;`
-   `if (n > 3)`
-   `{`
-       `return x;`
-   `}`
-   `else`
-   `{`
-       `int chunk = memory / (static_cast<long long>(y) * z * 24);`
-       `return chunk;`
-   `}`
+    double size1 = (8 * static_cast<long long>(x) * y * z);
+    double n = memory / size1;
+    if (n > 3)
+    {
+       return x;
+    }
+    else
+    {
+       int chunk = memory / (static_cast<long long>(y) * z * 24);
+       return chunk;
+    }
+    }
 
-`}`
+    void process(char* file1, char* file2,char* file3, int x, int y, int z,char op)
+    {    
+    long long chunk = getChunkSize(x, y, z);
+    long long size = (x * y * z);
+    ifstream infile1(file1, ios::binary | ios::in);
+    ifstream infile2(file2, ios::binary | ios::in);
+    ofstream outfile(file3, ios::binary | ios::out);
+    if (infile1.is_open() && infile2.is_open() && outfile.is_open())
+    {
+        for (int i = 0; i < x; i = i + chunk)
+        {
+            long long chunk_end_start = ((i + chunk) <= x) ? (i + chunk) : x;
+            long long chunk_size = (chunk_end_start - i) * y * z;
 
-`void process(char* file1, char* file2,char* file3, int x, int y, int z,char op)`
-`{    `
-    `long long chunk = getChunkSize(x, y, z);`
-    `long long size = (x * y * z);`
-    `ifstream infile1(file1, ios::binary | ios::in);`
-    `ifstream infile2(file2, ios::binary | ios::in);`
-    `ofstream outfile(file3, ios::binary | ios::out);`
-    `if (infile1.is_open() && infile2.is_open() && outfile.is_open())`
-    `{`
-        `for (int i = 0; i < x; i = i + chunk)`
-        `{`
-            `long long chunk_end_start = ((i + chunk) <= x) ? (i + chunk) : x;`
-            `long long chunk_size = (chunk_end_start - i) * y * z;`
+            double* chunkdata = new double[chunk_size];
+            double* chunkdata1 = new double[chunk_size];
 
-            `double* chunkdata = new double[chunk_size];`
-            `double* chunkdata1 = new double[chunk_size];`
+            infile1.read(reinterpret_cast<char*>(chunkdata), chunk_size * sizeof(double));
+            infile2.read(reinterpret_cast<char*>(chunkdata1), chunk_size * sizeof(double));
 
-            `infile1.read(reinterpret_cast<char*>(chunkdata), chunk_size * sizeof(double));`
-            `infile2.read(reinterpret_cast<char*>(chunkdata1), chunk_size * sizeof(double));`
+            if (op == '+')
+            {
+                chunkdata = add_func1(chunkdata, chunkdata1, (chunk_end_start - i), y, z);
+            }
+            else if (op == '-')
+            {
+                chunkdata = sub_func1(chunkdata, chunkdata1, (chunk_end_start - i), y, z);
+            }
+            else if (op == '*')
+            {
+                chunkdata = multi_func1(chunkdata, chunkdata1, (chunk_end_start - i), y, z);
+            }
+            else if (op == '/')
+            {
+                chunkdata = divide_func1(chunkdata, chunkdata1, (chunk_end_start - i), y, z);
+            }           
+            cout << chunkdata[0] << "+" << chunkdata1[0] << "\n";
+            cout << i << "\n";
 
-            `if (op == '+')`
-            `{`
-                `chunkdata = add_func1(chunkdata, chunkdata1, (chunk_end_start - i), y, z);`
-            `}`
-            `else if (op == '-')`
-            `{`
-                `chunkdata = sub_func1(chunkdata, chunkdata1, (chunk_end_start - i), y, z);`
-            `}`
-            `else if (op == '*')`
-            `{`
-                `chunkdata = multi_func1(chunkdata, chunkdata1, (chunk_end_start - i), y, z);`
-            `}`
-            `else if (op == '/')`
-            `{`
-                `chunkdata = divide_func1(chunkdata, chunkdata1, (chunk_end_start - i), y, z);`
-            `}           `
-            `cout << chunkdata[0] << "+" << chunkdata1[0] << "\n";`
-            `cout << i << "\n";`
+            outfile.write((char*)chunkdata, chunk_size * sizeof(double));
 
-            `outfile.write((char*)chunkdata, chunk_size * sizeof(double));`
-
-            `delete chunkdata;`
-            `delete chunkdata1;`
-        `}`
-        `infile1.close();`
-        `infile2.close();`
-        `outfile.close();`
-    `}`
+            delete chunkdata;
+            delete chunkdata1;
+        }
+        infile1.close();
+        infile2.close();
+        outfile.close();
+    }
     
-`}`
+    }
 ## Performance Profiling:
 Done profiling on addition operation of 3D Numpy arrays of different dimensions, on top of it used some memory and parallel processing techniques to verify their performances on this datasets.
 ### Thread Building Blocks (TBB):
 TBB is a C++ template library developed by Intel for parallel programming on multi-core processors. Using TBB, a computation is broken down into tasks that can run in parallel. The library manages and schedules threads to execute these tasks
-`//addition function which executes on tbb for faster addition of arrays `
+    //addition function which executes on tbb for faster addition of arrays 
 
-`double* add_func1(double* arr1, double* arr2, int x1, int y1, int z1)`
-`{`
-    `long long end = (x1 * y1 * z1);`
-    `tbb::parallel_for(tbb::blocked_range<long long>(0, end), [&](tbb::blocked_range<long long> r)`
-        `{`
-            `for (long long i = r.begin(); i < r.end(); i++)`
-            `{`
-                `arr1[i] = arr1[i] + arr2[i];`
-            `} });`
-    `return arr1;`
-`}`
+    double* add_func1(double* arr1, double* arr2, int x1, int y1, int z1)
+    {
+    long long end = (x1 * y1 * z1);
+    tbb::parallel_for(tbb::blocked_range<long long>(0, end), [&](tbb::blocked_range<long long> r)
+        {
+            for (long long i = r.begin(); i < r.end(); i++)
+            {
+                arr1[i] = arr1[i] + arr2[i];
+            } });
+    return arr1;
+    }
 ### OpenMP:
 OpenMP is an API that supports direct multi-threaded, shared memory parallelism in C/C++ programs. OpenMP instructions are made in pragmas interpreted by the compiler.
-`//Using openMP pragma technique for addition operation`
+    //Using openMP pragma technique for addition operation
 
-`double* add_func2(double* arr1, double* arr2, int x1, int y1, int z1)`
-`{`
-    `long long end = (x1 * y1 * z1);`
-    `#pragma omp parallel for reduction(+ : arr1[i])`
-    `for (int i = 0; i < end; i++)`
-    `{`
-        `arr1[i] = arr1[i] + arr2[i];`
-    `}`
-    `return arr1;`
-`}`
+    double* add_func2(double* arr1, double* arr2, int x1, int y1, int z1)
+    {
+    long long end = (x1 * y1 * z1);
+    #pragma omp parallel for reduction(+ : arr1[i])
+    for (int i = 0; i < end; i++)
+    {
+        arr1[i] = arr1[i] + arr2[i];
+    }
+    return arr1;
+    }
 ### Memory mapping:
 Memory mapping is a method that enables the contents of a file to be accessed in virtual memory. This mapping establishes a connection between a file and the memory space, allowing an application to directly read from and write to the file through memory operations. By utilizing managed code, you can access memory-mapped files similarly to how native Windows functions interact with them.
 
-void process(char* file1, char* file2, int x, int y, int z,char op)
-{
-        boost::interprocess::file_mapping input_file1("c:/working/sample/sample/array1.bin", boost::interprocess::read_only);
+    void process(char* file1, char* file2, int x, int y, int z,char op)
+    {
+        boost::interprocess::file_mapping input_file1("c:/working/sample/sample/array1.bin", boost::interprocess::read_only);        
         boost::interprocess::file_mapping input_file2("c:/working/sample/sample/array2.bin", boost::interprocess::read_only);
-        boost::interprocess::file_mapping output_file("c:/working/sample/sample/result1.bin", boost::interprocess::read_write);
+        boost::interprocess::file_mapping output_file("c:/working/sample/sample/result1.bin", boost::interprocess::read_write); 
+ 
         long long size = (static_cast<long long>(x) * y * z);
         int chunk = getchunksize(x, y, z);
 
-        ```for (int i = 0; i < x; i += chunk)```
-        ```{```
-            ```long long chunk_end_start = ((i + chunk) <= x) ? (i + chunk) : x;```
-            ```long long chunk_size = (chunk_end_start - i) * y * z;```
-            ```long long start_point = (static_cast<long long>(i) * y * z);```
+        for (int i = 0; i < x; i += chunk)
+        {
+            long long chunk_end_start = ((i + chunk) <= x) ? (i + chunk) : x;
+            long long chunk_size = (chunk_end_start - i) * y * z;
+            long long start_point = (static_cast<long long>(i) * y * z);
 
-            ```boost::interprocess::mapped_region input_region1(input_file1, boost::interprocess::read_only, start_point*8,chunk_size*8);```
-            ```boost::interprocess::mapped_region input_region2(input_file2, boost::interprocess::read_only, start_point * 8, chunk_size * 8);```
-            ```boost::interprocess::mapped_region output_region(output_file, boost::interprocess::read_write, start_point * 8, chunk_size * 8);```
+            boost::interprocess::mapped_region input_region1(input_file1, boost::interprocess::read_only, start_point*8,chunk_size*8);
+            boost::interprocess::mapped_region input_region2(input_file2, boost::interprocess::read_only, start_point * 8, chunk_size * 8);
+            boost::interprocess::mapped_region output_region(output_file, boost::interprocess::read_write, start_point * 8, chunk_size * 8);
             
-            ```double* chunkdata = static_cast<double*>(input_region1.get_address());```
-            ```double* chunkdata1 = static_cast<double*>(input_region2.get_address());```
-            ```double* resultdata = static_cast<double*>(output_region.get_address());```
+            double* chunkdata = static_cast<double*>(input_region1.get_address());
+            double* chunkdata1 = static_cast<double*>(input_region2.get_address());
+            double* resultdata = static_cast<double*>(output_region.get_address());
             
-            ```// addition operation```
-            ```if (op == '+')```
-            ```{              ```
-                ```add_func1(chunkdata, chunkdata1, resultdata, 0,chunk_size);```
-            ```}```
-            ```input_region1.flush();```
-            ```input_region2.flush();```
-            ```output_region.flush();```
-       ```}```
-}
+            // addition operation
+            if (op == '+')
+            {              
+                add_func1(chunkdata, chunkdata1, resultdata, 0,chunk_size);
+            }
+            input_region1.flush();
+            input_region2.flush();
+            output_region.flush();
+       }
+    }
 
 Time Performance of addition operation using file memory mapping technique
 
